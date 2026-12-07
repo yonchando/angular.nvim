@@ -24,7 +24,7 @@ function M.main_file(lines)
 end
 
 -- A normal editing window (not nvim-tree, not the output split, not floating).
-local function edit_win()
+function M.edit_win()
     local cur = vim.api.nvim_get_current_win()
     local function usable(win)
         local buf = vim.api.nvim_win_get_buf(win)
@@ -43,7 +43,7 @@ local function edit_win()
 end
 
 local function open_file(path)
-    local win = edit_win()
+    local win = M.edit_win()
     if win then
         vim.api.nvim_set_current_win(win)
     else

@@ -60,6 +60,9 @@ local function run_entry(entry, root)
     if entry.action == 'generate' then
         return require('angular.generate').run(nil, project.current_dir())
     end
+    if entry.action == 'test_tree' then
+        return M.test_tree()
+    end
     if entry.action == 'custom' then
         return vim.ui.input({ prompt = 'ng ' }, function(input)
             if input and vim.trim(input) ~= '' then
@@ -114,6 +117,12 @@ function M.generate_from_tree(schematic)
         return
     end
     require('angular.generate').run(schematic, dir)
+end
+
+--- Open the .spec.ts for the current file with a tree of its describe/it blocks.
+--- <CR> in the tree runs ng test for the block under the cursor.
+function M.test_tree()
+    require('angular.test_tree').open()
 end
 
 local function filter(list, lead)

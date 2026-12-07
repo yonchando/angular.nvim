@@ -5,6 +5,7 @@ Angular CLI helpers for Neovim (0.11+).
 - `:NgCli`: Telescope dropdown of ng commands (serve, build, test, generate…, add, …).
 - `:NgCli <args>`: run any ng arguments directly, with completion.
 - `:NgGenerate [schematic]`: `ng generate` in the current folder.
+- `:NgTest`: open the current file's `.spec.ts` with a tree of its `describe`/`it` blocks; `<CR>` runs `ng test` for the block under the cursor.
 - nvim-tree: generate component, service, pipe, directive, interface, … in the folder under the cursor.
 
 ## How commands run
@@ -25,7 +26,7 @@ To force one runner for everything: `setup({ runner = "job" | "terminal" })`.
     "MunifTanjim/nui.nvim",            -- optional: output split (falls back to :split)
     "nvim-telescope/telescope.nvim",   -- optional: picker (falls back to vim.ui.select)
   },
-  cmd = { "NgCli", "NgGenerate" },
+  cmd = { "NgCli", "NgGenerate", "NgTest" },
   opts = {},
 }
 ```
@@ -49,6 +50,24 @@ require("nvim-tree").setup({
 
 On a folder node, files are generated inside that folder. On a file node, they go in the file's parent folder.
 
+## Spec test tree (`:NgTest`)
+
+From `foo.component.ts` (or its `.html` / `.scss`), `:NgTest` opens `foo.component.spec.ts` and a right-side **nui.tree** of its nested `describe` / `it` blocks. If you were already in the spec, the block under your cursor is preselected. The tree refreshes when you save the spec. Needs nui.nvim.
+
+| Key | Action |
+|---|---|
+| `<CR>` | Run `ng test` for the block under the cursor |
+| `a` | Run the whole spec file |
+| `o` / `<Tab>` | Jump to the block in the spec |
+| `l` / `h` | Expand / collapse |
+| `r` | Refresh |
+| `q` | Close |
+
+Runs are `ng test <project> --include <spec> --watch=false` in a reused terminal split, the same height as the `ng generate` output (`output.size`); a run still in progress is stopped first. The builder is read from `angular.json`:
+
+- `@angular/build:unit-test` (vitest): `--filter "^Describe chain test name$"` is added, so only that block runs.
+- Karma (or others): Karma has no test-name filter, so the whole spec file runs and a warning is shown once.
+
 ## Options (defaults)
 
 ```lua
@@ -58,6 +77,7 @@ On a folder node, files are generated inside that folder. On a file node, they g
   terminal = { position = "botright", size = 15 },
   output = { size = 10, auto_close = false },
   generate = { extra_args = { "--defaults" }, open_after = true },
+  test = { width = 45, watch = false, extra_args = {} },
 }
 ```
 

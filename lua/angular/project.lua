@@ -45,4 +45,49 @@ function M.relative(path, root)
     return (rel == nil or rel == '') and '.' or rel
 end
 
+--- The angular.json project that owns `file`, and its test builder.
+--- Picks the project whose root/sourceRoot is the longest prefix of the file path.
+---@param file string absolute path
+---@param root string workspace root
+---@return { project?: string, builder?: string }
+function M.test_target(file, root)
+    local ok, json = pcall(function()
+        return vim.json.decode(
+            table.concat(vim.fn.readfile(vim.fs.joinpath(root, 'angular.json')), '\n')
+        )
+    end)
+    if not ok or type(json) ~= 'table' or type(json.projects) ~= 'table' then
+        return {}
+    end
+    local rel = M.relative(file, root)
+    local best, best_len = nil, -1
+    for name, proj in pairs(json.projects) do
+        for _, dir in ipairs({ proj.root or '', proj.sourceRoot or '' }) do
+            dir = dir:gsub('/+$', '')
+            local match = dir == '' or rel == dir or vim.startswith(rel, dir .. '/')
+            if match and #dir > best_len then
+                best, best_len = name, #dir
+            end
+        end
+    end
+    if not best then
+        return {}
+    end
+    local test = vim.tbl_get(json.projects[best], 'architect', 'test')
+        or vim.tbl_get(json.projects[best], 'targets', 'test')
+    return { project = best, builder = test and test.builder }
+end
+
+--- "vitest" (unit-test builder), "karma", or "other".
+---@param builder? string
+function M.test_kind(builder)
+    builder = builder or ''
+    if builder:match('unit%-test') or builder:match('vitest') then
+        return 'vitest'
+    elseif builder:match('karma') then
+        return 'karma'
+    end
+    return 'other'
+end
+
 return M

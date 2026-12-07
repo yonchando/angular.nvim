@@ -6,6 +6,8 @@ COMMANDS                                                    *angular-commands*
 :NgCli                Pick an ng command from a Telescope dropdown.  *:NgCli*
 :NgCli {args}         Run `ng {args}` directly.
 :NgGenerate [name]    `ng generate` in the current folder.      *:NgGenerate*
+:NgTest               Open the current file's .spec.ts and a tree    *:NgTest*
+                      of its describe/it blocks (needs nui.nvim).
 
 Short commands (generate, version) run as a job in a bottom split. Line 1
 shows the command, output streams in live, and the last line shows the exit
@@ -13,11 +15,38 @@ status. Press `q` or <Esc> to close it. Long or interactive commands run in a
 |:terminal| split. Running the same command again toggles its window.
 
 ==============================================================================
+SPEC TEST TREE                                              *angular-test-tree*
+
+|:NgTest| finds `<name>.spec.ts` next to the current file (`foo.component.ts`,
+`.html` and `.scss` all map to `foo.component.spec.ts`), opens it, and shows
+its nested describe/it blocks in a split on the right. Blocks are parsed with
+the Treesitter `typescript` parser, or with a regex when it is missing. The
+tree refreshes when the spec is saved.
+
+Keys in the tree:
+  <CR>        Run ng test for the block under the cursor
+  a           Run the whole spec file
+  o, <Tab>    Jump to the block in the spec
+  l / h       Expand / collapse
+  r           Refresh
+  q           Close
+
+Runs use `ng test <project> --include <spec> --watch=false` in a terminal
+split that is reused (a running test is stopped first). Its height is
+`output.size`, the same as the `ng generate` output split. The test builder is
+read from angular.json:
+  - `@angular/build:unit-test` (vitest): adds `--filter <regex>` built from
+    the describe chain and test name, so only that block runs.
+  - Karma and others: no test-name filter exists, so the whole spec file runs
+    (a warning is shown once).
+
+==============================================================================
 LUA API                                                          *angular-api*
 
 require("angular").setup({opts})
 require("angular").cli({args?})
 require("angular").generate({schematic?}, {dir?})
+require("angular").test_tree()
 require("angular").generate_from_tree({schematic?})
     Generate in the folder of the nvim-tree node under the cursor. Map it in
     nvim-tree's `on_attach`.
@@ -31,6 +60,7 @@ OPTIONS                                                      *angular-options*
     terminal = { position = "botright", size = 15 },
     output = { size = 10, auto_close = false },
     generate = { extra_args = { "--defaults" }, open_after = true },
+    test = { width = 45, watch = false, extra_args = {} },
   }
 <
  vim:tw=78:ts=8:ft=help:norl:

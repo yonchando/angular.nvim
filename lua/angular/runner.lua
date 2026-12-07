@@ -64,9 +64,9 @@ end
 -- Terminals keyed by command string, so re-running toggles the same one.
 local terms = {}
 
-local function open_window(buf)
+local function open_window(buf, size)
     local t = config.options.terminal
-    vim.cmd(('%s %dsplit'):format(t.position, t.size))
+    vim.cmd(('%s %dsplit'):format(t.position, size or t.size))
     local win = vim.api.nvim_get_current_win()
     vim.api.nvim_win_set_buf(win, buf)
     vim.wo[win].number = false
@@ -77,25 +77,37 @@ end
 
 --- Run a long-running / interactive command in a :terminal split.
 --- Running the same command again while it's alive toggles its window.
+--- With `restart`, a running job for the key is stopped and replaced instead.
+--- `size` overrides the split height (default: terminal.size).
 ---@param cmd string[]
----@param opts { cwd: string, key?: string, insert?: boolean }
+---@param opts { cwd: string, key?: string, insert?: boolean, restart?: boolean, size?: integer }
 function M.run_terminal(cmd, opts)
     local key = opts.key or table.concat(cmd, ' ')
     local t = terms[key]
+
+    if t and t.running and opts.restart then
+        pcall(vim.fn.jobstop, t.job)
+        t.running = false
+    end
 
     if t and vim.api.nvim_buf_is_valid(t.buf) and t.running then
         if t.win and vim.api.nvim_win_is_valid(t.win) then
             vim.api.nvim_win_hide(t.win)
             t.win = nil
         else
-            t.win = open_window(t.buf)
+            t.win = open_window(t.buf, opts.size)
         end
         return
     end
 
     -- Reuse the old window if a finished terminal for this command is still visible.
     local win
-    if t and t.win and vim.api.nvim_win_is_valid(t.win) then
+    if
+        t
+        and t.win
+        and vim.api.nvim_win_is_valid(t.win)
+        and vim.api.nvim_win_get_buf(t.win) == t.buf
+    then
         win = t.win
         vim.api.nvim_set_current_win(win)
     end
@@ -105,7 +117,7 @@ function M.run_terminal(cmd, opts)
     if win then
         vim.api.nvim_win_set_buf(win, buf)
     else
-        win = open_window(buf)
+        win = open_window(buf, opts.size)
     end
     if old_buf and vim.api.nvim_buf_is_valid(old_buf) then
         pcall(vim.api.nvim_buf_delete, old_buf, { force = true })
@@ -131,6 +143,7 @@ function M.run_terminal(cmd, opts)
         vim.notify('angular.nvim: failed to start ' .. table.concat(cmd, ' '), vim.log.levels.ERROR)
         return
     end
+    entry.job = job
     vim.b[buf].angular_cmd = key
 
     if opts.insert then

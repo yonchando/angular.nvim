@@ -7,7 +7,7 @@ local M = {}
 ---@field runner? "job"|"terminal"
 ---@field prompt? string ask for extra arguments with this prompt
 ---@field insert? boolean enter terminal insert mode (interactive commands)
----@field action? "generate"|"custom"
+---@field action? "generate"|"custom"|"test_tree"
 
 ---@type AngularCliEntry[]
 M.cli = {
@@ -26,6 +26,7 @@ M.cli = {
         runner = 'terminal',
     },
     { name = 'test', args = { 'test' }, desc = 'Unit tests', runner = 'terminal' },
+    { name = 'test (spec tree)', action = 'test_tree', desc = "Tests of the current file's spec" },
     { name = 'lint', args = { 'lint' }, desc = 'Lint', runner = 'terminal' },
     { name = 'e2e', args = { 'e2e' }, desc = 'End-to-end tests', runner = 'terminal' },
     { name = 'generate…', action = 'generate', desc = 'Pick a schematic' },

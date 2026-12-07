@@ -22,3 +22,9 @@ end, {
         return require('angular').complete_schematic(arglead)
     end,
 })
+
+vim.api.nvim_create_user_command('NgTest', function()
+    require('angular').test_tree()
+end, {
+    desc = "Angular: open the current file's .spec.ts with a describe/it tree (<CR> runs ng test)",
+})

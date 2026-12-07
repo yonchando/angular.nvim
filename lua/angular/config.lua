@@ -20,6 +20,14 @@ M.defaults = {
         -- Open the main created file after a successful generate.
         open_after = true,
     },
+    test = {
+        -- Width of the spec tree split.
+        width = 65,
+        -- Keep ng test running in watch mode (default: single run, --watch=false).
+        watch = false,
+        -- Extra arguments appended to every ng test run.
+        extra_args = {},
+    },
 }
 
 M.options = vim.deepcopy(M.defaults)
