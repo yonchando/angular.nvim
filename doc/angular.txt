@@ -1,0 +1,36 @@
+*angular.txt*  Angular CLI helpers for Neovim
+
+==============================================================================
+COMMANDS                                                    *angular-commands*
+
+:NgCli                Pick an ng command from a Telescope dropdown.  *:NgCli*
+:NgCli {args}         Run `ng {args}` directly.
+:NgGenerate [name]    `ng generate` in the current folder.      *:NgGenerate*
+
+Short commands (generate, version) run as a job in a bottom split. Line 1
+shows the command, output streams in live, and the last line shows the exit
+status. Press `q` or <Esc> to close it. Long or interactive commands run in a
+|:terminal| split. Running the same command again toggles its window.
+
+==============================================================================
+LUA API                                                          *angular-api*
+
+require("angular").setup({opts})
+require("angular").cli({args?})
+require("angular").generate({schematic?}, {dir?})
+require("angular").generate_from_tree({schematic?})
+    Generate in the folder of the nvim-tree node under the cursor. Map it in
+    nvim-tree's `on_attach`.
+
+==============================================================================
+OPTIONS                                                      *angular-options*
+>lua
+  {
+    runner = nil,                 -- "job" | "terminal" to force one
+    picker = "telescope",         -- or "select"
+    terminal = { position = "botright", size = 15 },
+    output = { size = 10, auto_close = false },
+    generate = { extra_args = { "--defaults" }, open_after = true },
+  }
+<
+ vim:tw=78:ts=8:ft=help:norl:
