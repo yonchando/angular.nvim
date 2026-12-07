@@ -8,11 +8,28 @@ COMMANDS                                                    *angular-commands*
 :NgGenerate [name]    `ng generate` in the current folder.      *:NgGenerate*
 :NgTest               Open the current file's .spec.ts and a tree    *:NgTest*
                       of its describe/it blocks (needs nui.nvim).
+:NgRelated            Open the current file's ts / html / spec /  *:NgRelated*
+                      style in a new tab.
 
 Short commands (generate, version) run as a job in a bottom split. Line 1
 shows the command, output streams in live, and the last line shows the exit
 status. Press `q` or <Esc> to close it. Long or interactive commands run in a
 |:terminal| split. Running the same command again toggles its window.
+
+==============================================================================
+RELATED FILES                                                 *angular-related*
+
+|:NgRelated| shows
+`[1] ts  [2] html  [3] test  [4] style` with |vim.ui.select()| and opens the pick
+in a new tab. The current file's number and files that don't exist are
+left out. <Esc> cancels. Files are found by the same name next to the current
+file (`foo.component.*` or `foo.*`), then by `templateUrl` / `styleUrl(s)` in
+the component, then by the folder name (`foo/foo[.component].*`).
+
+No key is mapped by default. Example:
+>lua
+  vim.keymap.set("n", "<A-@>", "<cmd>NgRelated<cr>")
+<
 
 ==============================================================================
 SPEC TEST TREE                                              *angular-test-tree*
@@ -51,6 +68,7 @@ require("angular").setup({opts})
 require("angular").cli({args?})
 require("angular").generate({schematic?}, {dir?})
 require("angular").test_tree()
+require("angular").related()
 require("angular").generate_from_tree({schematic?})
     Generate in the folder of the nvim-tree node under the cursor. Map it in
     nvim-tree's `on_attach`.

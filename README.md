@@ -6,6 +6,7 @@ Angular CLI helpers for Neovim (0.11+).
 - `:NgCli <args>`: run any ng arguments directly, with completion.
 - `:NgGenerate [schematic]`: `ng generate` in the current folder.
 - `:NgTest`: open the current file's `.spec.ts` with a tree of its `describe`/`it` blocks; `<CR>` runs `ng test` for the block under the cursor.
+- `:NgRelated`: jump between a component's files in a new tab: `[1] ts  [2] html  [3] test  [4] style` (the current file and missing ones are skipped).
 - nvim-tree: generate component, service, pipe, directive, interface, … in the folder under the cursor.
 
 ## How commands run
@@ -26,7 +27,7 @@ To force one runner for everything: `setup({ runner = "job" | "terminal" })`.
     "MunifTanjim/nui.nvim",            -- optional: output split (falls back to :split)
     "nvim-telescope/telescope.nvim",   -- optional: picker (falls back to vim.ui.select)
   },
-  cmd = { "NgCli", "NgGenerate", "NgTest" },
+  cmd = { "NgCli", "NgGenerate", "NgTest", "NgRelated" },
   opts = {},
 }
 ```
@@ -49,6 +50,27 @@ require("nvim-tree").setup({
 ```
 
 On a folder node, files are generated inside that folder. On a file node, they go in the file's parent folder.
+
+## Related files (`:NgRelated`)
+
+Run `:NgRelated` in a component file to pick (with `vim.ui.select`) a file to open in a new tab:
+
+| Label | File |
+|---|---|
+| `1` | `.ts` |
+| `2` | `.html` |
+| `3` | `.spec.ts` |
+| `4` | style (`.scss`, `.sass`, `.less`, `.css`) |
+
+The number of the file you are in is not shown, and neither is a file that doesn't exist. From `foo.component.html` you get `[1] ts  [3] test  [4] style`. `<Esc>` cancels.
+
+Files are matched with Angular's naming: the same name next to the current file (`user-list.component.*`, or `user-list.*` in Angular 20+), then `templateUrl` / `styleUrl(s)` in the component, then a file named after the folder (`user-list/user-list[.component].*`).
+
+No key is mapped by default. To add one:
+
+```lua
+vim.keymap.set("n", "<A-@>", "<cmd>NgRelated<cr>", { desc = "Angular: related files" })
+```
 
 ## Spec test tree (`:NgTest`)
 

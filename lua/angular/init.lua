@@ -125,6 +125,11 @@ function M.test_tree()
     require('angular.test_tree').open()
 end
 
+--- Pick [1] ts [2] html [3] test [4] style of the current file and open it in a new tab.
+function M.related()
+    require('angular.related').open()
+end
+
 local function filter(list, lead)
     return vim.tbl_filter(function(s)
         return vim.startswith(s, lead)

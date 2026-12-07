@@ -28,3 +28,9 @@ vim.api.nvim_create_user_command('NgTest', function()
 end, {
     desc = "Angular: open the current file's .spec.ts with a describe/it tree (<CR> runs ng test)",
 })
+
+vim.api.nvim_create_user_command('NgRelated', function()
+    require('angular').related()
+end, {
+    desc = 'Angular: open the ts / html / spec / style of the current file in a new tab',
+})
