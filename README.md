@@ -68,6 +68,8 @@ Runs are `ng test <project> --include <spec> --watch=false` in a reused terminal
 - `@angular/build:unit-test` (vitest): `--filter "^Describe chain test name$"` is added, so only that block runs.
 - Karma (or others): Karma has no test-name filter, so the whole spec file runs and a warning is shown once.
 
+In the test output terminal, press `<CR>` (normal mode) on a test line (`✓` / `×`), a suite, a `FAIL … > … >` line or a spec stack frame (`src/…/x.spec.ts:42:10`) to open the spec at that `it(…)` / line.
+
 ## Options (defaults)
 
 ```lua

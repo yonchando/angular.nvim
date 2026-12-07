@@ -40,6 +40,10 @@ read from angular.json:
   - Karma and others: no test-name filter exists, so the whole spec file runs
     (a warning is shown once).
 
+In the test output terminal, <CR> (normal mode) on a test line, a suite, a
+`FAIL ... > ... >` line or a spec stack frame (`file.spec.ts:42:10`) opens the
+spec at that `it(...)` or line.
+
 ==============================================================================
 LUA API                                                          *angular-api*
 

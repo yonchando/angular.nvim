@@ -81,6 +81,7 @@ end
 --- `size` overrides the split height (default: terminal.size).
 ---@param cmd string[]
 ---@param opts { cwd: string, key?: string, insert?: boolean, restart?: boolean, size?: integer }
+---@return integer|nil buf the terminal buffer
 function M.run_terminal(cmd, opts)
     local key = opts.key or table.concat(cmd, ' ')
     local t = terms[key]
@@ -97,7 +98,7 @@ function M.run_terminal(cmd, opts)
         else
             t.win = open_window(t.buf, opts.size)
         end
-        return
+        return t.buf
     end
 
     -- Reuse the old window if a finished terminal for this command is still visible.
@@ -141,7 +142,7 @@ function M.run_terminal(cmd, opts)
     if job <= 0 then
         entry.running = false
         vim.notify('angular.nvim: failed to start ' .. table.concat(cmd, ' '), vim.log.levels.ERROR)
-        return
+        return buf
     end
     entry.job = job
     vim.b[buf].angular_cmd = key
@@ -151,6 +152,7 @@ function M.run_terminal(cmd, opts)
     else
         vim.cmd('normal! G')
     end
+    return buf
 end
 
 --- Pick a runner: forced config value > entry preference > default.

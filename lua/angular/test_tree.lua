@@ -60,20 +60,31 @@ local function prepare_node(node)
     return line
 end
 
---- Window showing the spec buffer, opening it in an editing window if needed.
-local function spec_win()
-    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-        if vim.api.nvim_win_get_buf(win) == state.spec_buf then
-            return win
+--- Open `path` at `lnum` in a window already showing it, else in an editing window.
+---@param path string
+---@param lnum integer
+local function open_at(path, lnum)
+    local buf = vim.fn.bufadd(path)
+    local win
+    for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_buf(w) == buf then
+            win = w
+            break
         end
     end
-    local win = require('angular.generate').edit_win()
     if not win then
-        vim.cmd('topleft vsplit')
-        win = vim.api.nvim_get_current_win()
+        win = require('angular.generate').edit_win()
+        if not win then
+            vim.cmd('topleft vsplit')
+            win = vim.api.nvim_get_current_win()
+        end
+        vim.api.nvim_set_current_win(win)
+        vim.cmd.edit(vim.fn.fnameescape(path))
     end
-    vim.api.nvim_win_set_buf(win, state.spec_buf)
-    return win
+    vim.api.nvim_set_current_win(win)
+    lnum = math.max(1, math.min(lnum, vim.api.nvim_buf_line_count(buf)))
+    vim.api.nvim_win_set_cursor(win, { lnum, 0 })
+    vim.cmd('normal! zz')
 end
 
 --- Deepest node containing `lnum`, else the last node starting at or before it.
@@ -122,6 +133,45 @@ local function render()
     state.tree:render()
 end
 
+--- <CR> in the test terminal: jump to the stack frame, test or suite on the cursor line.
+---@param spec_path string
+---@param root string
+local function jump_from_output(spec_path, root)
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    local lines = vim.api.nvim_buf_get_lines(0, row - 1, row + 1, false)
+    local line = lines[1] or ''
+
+    -- Stack frame: path/to/file.ts:42:10
+    for file, lnum in line:gmatch('([^%s()]+%.ts):(%d+)') do
+        local path = vim.fs.normalize(file)
+        if not path:match('^/') then
+            path = vim.fs.joinpath(root, path)
+        end
+        if vim.uv.fs_stat(path) then
+            return open_at(path, tonumber(lnum))
+        end
+    end
+
+    -- Test / suite name; the next line may hold the rest of a wrapped name.
+    local buf = vim.fn.bufadd(spec_path)
+    vim.fn.bufload(buf)
+    local nodes = spec.parse(buf)
+    local function clean(s)
+        return (s:gsub('%d+%s*ms%s*$', ''))
+    end
+    local here = spec.squash(clean(line))
+    -- Joined match only counts if it starts on this line (a name wrapped onto
+    -- the next line), not when it is the next row's own test.
+    local node, start = spec.find_by_text(nodes, here .. ' ' .. clean(lines[2] or ''))
+    if not (node and start <= #here) then
+        node = spec.find_by_text(nodes, here)
+    end
+    if node then
+        return open_at(spec_path, node.lnum)
+    end
+    vim.notify('angular.nvim: no test found on this line', vim.log.levels.INFO)
+end
+
 --- Run ng test for the spec, filtered to `node` (nil = whole file).
 ---@param node? NuiTree.Node
 function M.run(node)
@@ -157,23 +207,25 @@ function M.run(node)
         end
     end
 
-    require('angular.runner').run_terminal(cmd, {
+    local spec_path = state.spec_path
+    local term_buf = require('angular.runner').run_terminal(cmd, {
         cwd = root,
         key = 'ng-test',
         restart = true,
         -- Same height as the ng generate output split.
         size = config.options.output.size,
     })
+    if term_buf and vim.api.nvim_buf_is_valid(term_buf) then
+        vim.keymap.set('n', '<CR>', function()
+            jump_from_output(spec_path, root)
+        end, { buffer = term_buf, nowait = true, desc = 'Jump to test' })
+    end
 end
 
 local function jump(node)
-    if not node or not node.lnum then
-        return
+    if node and node.lnum and state.spec_path then
+        open_at(state.spec_path, node.lnum)
     end
-    local win = spec_win()
-    vim.api.nvim_set_current_win(win)
-    vim.api.nvim_win_set_cursor(win, { node.lnum, 0 })
-    vim.cmd('normal! zz')
 end
 
 function M.close()

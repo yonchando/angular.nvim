@@ -147,6 +147,65 @@ function M.regex_escape(s)
     return (s:gsub('[%^%$%.%*%+%?%(%)%[%]{}|\\/]', '\\%0'))
 end
 
+---@param s string
+function M.squash(s)
+    return vim.trim((s:gsub('%s+', ' ')))
+end
+local squash = M.squash
+
+--- Lua pattern for a test name; runtime-filled parts (%s, ${…}) match anything.
+local function lua_name_pattern(name)
+    local marked = squash(name):gsub('%%[sdifjoOp#]', '\0'):gsub('%${.-}', '\0')
+    local parts = vim.split(marked, '\0', { plain = true })
+    for i, p in ipairs(parts) do
+        parts[i] = vim.pesc(p)
+    end
+    return table.concat(parts, '.-')
+end
+
+-- Lexicographic compare of score tuples.
+local function better(a, b)
+    for i = 1, #a do
+        if a[i] ~= b[i] then
+            return a[i] > b[i]
+        end
+    end
+    return false
+end
+
+--- The node whose name appears in `text` (a line of test output).
+--- Prefers `it` over `describe`, then the longest name, then the node with the
+--- most ancestor names also in the text (for `FAIL … > A > B > name` lines).
+---@param nodes AngularSpecNode[]
+---@param text string
+---@return AngularSpecNode|nil node
+---@return integer|nil start where the name starts in the whitespace-squashed text
+function M.find_by_text(nodes, text)
+    text = squash(text)
+    local best, best_score, best_start
+    local function visit(list, ancestors)
+        for _, n in ipairs(list) do
+            local s, e = text:find(lua_name_pattern(n.name))
+            if s and n.name ~= '' then
+                local hits = 0
+                for _, a in ipairs(ancestors) do
+                    if text:find(squash(a), 1, true) then
+                        hits = hits + 1
+                    end
+                end
+                local score = { n.kind == 'it' and 1 or 0, e - s + 1, hits }
+                if not best_score or better(score, best_score) then
+                    best, best_score, best_start = n, score, s
+                end
+            end
+            local next_ancestors = vim.list_extend(vim.deepcopy(ancestors), { n.name })
+            visit(n.children, next_ancestors)
+        end
+    end
+    visit(nodes, {})
+    return best, best_start
+end
+
 --- RegExp matching a test's full name. Parts filled in at runtime
 --- (`it.each` placeholders like %s, template `${…}`) become `.+`.
 ---@param full_name string
