@@ -20,7 +20,7 @@ To force one runner for everything: `setup({ runner = "job" | "terminal" })`.
 
 ```lua
 {
-  "you/angular.nvim",
+  "yonchando/angular.nvim",
   dependencies = {
     "MunifTanjim/nui.nvim",            -- optional: output split (falls back to :split)
     "nvim-telescope/telescope.nvim",   -- optional: picker (falls back to vim.ui.select)
