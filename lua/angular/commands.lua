@@ -40,6 +40,9 @@ M.schematics = {
   { name = "module", desc = "m" },
   { name = "environments", desc = "" },
   { name = "web-worker", desc = "" },
+  { name = "service-worker", desc = "" },
+  { name = "app-shell", desc = "" },
+  { name = "config", desc = "" },
   { name = "library", desc = "lib" },
   { name = "application", desc = "app" },
 }
